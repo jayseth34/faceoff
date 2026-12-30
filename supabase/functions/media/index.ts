@@ -1,5 +1,5 @@
-import { AwsClient } from 'npm:aws4fetch@1.0.20';
 import { handle } from './core.js';
+import { imagekit } from './imagekit.js';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
 const URL_ = env('SUPABASE_URL'), ANON = env('SUPABASE_ANON_KEY'), SERVICE = env('SUPABASE_SERVICE_ROLE_KEY');
@@ -12,7 +12,7 @@ async function rpc(name: string, args: unknown, key: string, token: string) {
   return j;
 }
 
-// Supabase's own storage: used until Cloudflare R2 is connected.
+// Private posts always live in Supabase's storage.
 function supabaseStore() {
   const call = async (method: string, path: string, body?: unknown) => {
     const r = await fetch(`${URL_}/storage/v1/${path}`, { method, headers: { apikey: SERVICE, authorization: `Bearer ${SERVICE}`, 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
@@ -29,19 +29,12 @@ function supabaseStore() {
   };
 }
 
-// Cloudflare R2: used once the keys and R2_PUBLIC (the public address) are all saved.
-// Needs two buckets, faceoff-pending (private) and faceoff-live (public).
-function r2Store() {
-  const aws = new AwsClient({ accessKeyId: env('R2_KEY_ID'), secretAccessKey: env('R2_SECRET'), service: 's3', region: 'auto' });
-  const at = (bucket: string, key: string) => `https://${env('R2_ACCOUNT')}.r2.cloudflarestorage.com/faceoff-${bucket}/${key}`;
-  const link = async (method: string, key: string) => (await aws.sign(`${at('pending', key)}?X-Amz-Expires=3600`, { method, aws: { signQuery: true } })).url;
-  const go = async (url: string, init: RequestInit) => { const r = await aws.fetch(url, init); if (!r.ok && !(init.method === 'DELETE' && r.status === 404)) throw new Error(`storage ${r.status}`); return r; };
-  return {
-    putUrl: (key: string) => link('PUT', key), getUrl: (key: string) => link('GET', key),
-    size: async (key: string) => { const r = await aws.fetch(at('pending', key), { method: 'HEAD' }); return r.ok ? Number(r.headers.get('content-length')) : 0; },
-    publish: (key: string) => go(at('live', key), { method: 'PUT', headers: { 'x-amz-copy-source': `/faceoff-pending/${key}` } }),
-    remove: (bucket: string, key: string) => go(at(bucket, key), { method: 'DELETE' }),
-  };
+// The public posts move to ImageKit once its key and address are both saved.
+function pickStore() {
+  const own = supabaseStore(), key = env('IMAGEKIT_PRIVATE_KEY'), url = env('IMAGEKIT_URL');
+  if (!key || !url) return own;
+  const kit = imagekit({ key, url, privateUrl: own.getUrl });
+  return { ...own, publish: kit.publish, remove: (bucket: string, name: string) => (bucket === 'live' ? kit.remove(name) : own.remove(bucket, name)) };
 }
 
 Deno.serve(async (req) => {
@@ -51,7 +44,7 @@ Deno.serve(async (req) => {
     const out = await handle(await req.json(), {
       asUser: (n: string, a: unknown) => { if (!token) throw new Error('Please sign in first.'); return rpc(n, a, ANON, token); },
       asServer: (n: string, a: unknown) => rpc(n, a, SERVICE, `Bearer ${SERVICE}`),
-      store: env('R2_PUBLIC') && env('R2_KEY_ID') ? r2Store() : supabaseStore(),
+      store: pickStore(),
     });
     return Response.json(out, { headers: cors });
   } catch (e) { return Response.json({ message: (e as Error).message }, { status: 400, headers: cors }); }

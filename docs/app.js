@@ -29,7 +29,7 @@
   function show(html, on = {}) { app.innerHTML = html; for (const b of $$('[data-do]')) b.onclick = () => guard(b, on[b.dataset.do]); const h = $('h1'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } scrollTo(0, 0); $$('video').forEach((v) => v.play().catch(() => {})); }
   async function guard(b, f) { if (b.disabled) return; b.disabled = true; try { await f(b); } catch (e) { toast(e.message); } finally { if (b.isConnected && !b.dataset.off) b.disabled = false; } }
   function left(t) { const h = (new Date(t) - Date.now()) / 36e5; return h <= 0 ? 'any minute now' : h < 1 ? `in ${Math.ceil(h * 60)} min` : h < 36 ? `in ${Math.round(h)} hour${Math.round(h) === 1 ? '' : 's'}` : `in ${Math.round(h / 24)} days`; }
-  const pic = (e, kind, src = e?.key && C.media + e.key) => !src ? '<div class="media none">Deleted after the face-off</div>' : kind === 'video' ? `<video class="media" src="${esc(src)}" muted loop playsinline autoplay></video>` : `<img class="media" src="${esc(src)}" alt="${esc(e.title)}">`;
+  const pic = (e, kind, src = e?.key && C.media + e.key + ((kind === 'video' ? C.video : C.photo) ?? '')) => !src ? '<div class="media none">Deleted after the face-off</div>' : kind === 'video' ? `<video class="media" src="${esc(src)}" muted loop playsinline autoplay></video>` : `<img class="media" src="${esc(src)}" alt="${esc(e.title)}">`;
   const needMe = (why) => { if (home.me) return true; toast(why); location.hash = 'account'; return false; };
 
   // ---------- points ----------
