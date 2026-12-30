@@ -29,7 +29,7 @@ function supabaseStore() {
   };
 }
 
-// Cloudflare R2: switches on by itself once these secrets exist.
+// Cloudflare R2: used once the keys and R2_PUBLIC (the public address) are all saved.
 // Needs two buckets, faceoff-pending (private) and faceoff-live (public).
 function r2Store() {
   const aws = new AwsClient({ accessKeyId: env('R2_KEY_ID'), secretAccessKey: env('R2_SECRET'), service: 's3', region: 'auto' });
@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
     const out = await handle(await req.json(), {
       asUser: (n: string, a: unknown) => { if (!token) throw new Error('Please sign in first.'); return rpc(n, a, ANON, token); },
       asServer: (n: string, a: unknown) => rpc(n, a, SERVICE, `Bearer ${SERVICE}`),
-      store: env('R2_KEY_ID') ? r2Store() : supabaseStore(),
+      store: env('R2_PUBLIC') && env('R2_KEY_ID') ? r2Store() : supabaseStore(),
     });
     return Response.json(out, { headers: cors });
   } catch (e) { return Response.json({ message: (e as Error).message }, { status: 400, headers: cors }); }
