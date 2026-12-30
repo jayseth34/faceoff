@@ -39,7 +39,7 @@
     const m = home.me, g = home.gift, n = more(m.earned), [v, r] = home.earn;
     return `<div class="points"><b>${m.points}</b><span>points<br>${level(m.earned)}</span></div>
       <p>${v} point for each vote. ${r} more if your pick wins the face-off.</p>
-      ${m.asked ? `<p class="note"><b>You asked for: ${esc(m.asked)}.</b> We'll check it and email you.</p>` : g ? `<div class="gift"><b>Gift: ${esc(g.name)}</b><div class="meter"><i style="width:${Math.min(100, m.points / g.points * 100)}%"></i></div><p>${m.points >= g.points ? 'You have enough points!' : `${g.points - m.points} points to go`}</p>${m.points >= g.points ? `<button class="btn" data-do="gift">Get it for ${g.points} points</button>` : ''}</div>` : ''}
+      ${m.asked ? `<p class="note"><b>You asked for: ${esc(m.asked)}.</b> We'll check it and contact you.</p>` : g ? `<div class="gift"><b>Gift: ${esc(g.name)}</b><div class="meter"><i style="width:${Math.min(100, m.points / g.points * 100)}%"></i></div><p>${m.points >= g.points ? 'You have enough points!' : `${g.points - m.points} points to go`}</p>${m.points >= g.points ? `<button class="btn" data-do="gift">Get it for ${g.points} points</button>` : ''}</div>` : ''}
       ${!m.asked && m.last ? `<p class="mute">Your last gift, ${esc(m.last.gift)}: ${m.last.status === 'sent' ? 'sent' : 'not approved, points returned'}.</p>` : ''}
       ${n ? `<p class="mute">${n[0] - m.earned} more points to become ${n[1]}.</p>` : ''}`;
   }
@@ -110,7 +110,7 @@
   // ---------- account ----------
   function account(up = true) {
     if (home.me) return show(`<h1>Hi, ${esc(home.me.name)}</h1>${points()}<button class="btn light" data-do="out">Sign out</button><button class="link" data-do="gone">Delete my account and posts</button><a class="link" href="privacy.html">Privacy</a>`, {
-      gift: async () => { await rpc('ask_gift'); toast('Asked! We will check it and email you.'); await load(); who(); account(); },
+      gift: async () => { await rpc('ask_gift'); toast('Asked! We will check it and contact you.'); await load(); who(); account(); },
       out: async () => { keep(null); await load(); go('vote'); },
       gone: async () => { if (!confirm("Delete your account, votes and posts? This can't be undone.")) return; await rpc('delete_me'); keep(null); await load(); toast('Your account is deleted.'); go('vote'); },
     });

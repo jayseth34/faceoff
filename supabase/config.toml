@@ -7,7 +7,7 @@ minimum_password_length = 8
 
 [auth.email]
 enabled = true
-enable_confirmations = true
+enable_confirmations = false
 
 [functions.media]
 verify_jwt = false
