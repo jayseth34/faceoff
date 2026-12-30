@@ -15,7 +15,7 @@ export async function local(dir) {
       create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, encrypted_password text, raw_user_meta_data jsonb default '{}');
       create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('app.uid', true), '')::uuid $$;
       grant usage on schema auth to anon, authenticated, service_role; grant usage on schema public to anon, authenticated, service_role;`);
-    for (const f of ['20261230000001_faceoff', '20261230000003_top_two']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
+    for (const f of ['20261230000001_faceoff', '20261230000003_top_two', '20261230000004_gift_fix']) await db.exec(readFileSync(new URL(`../supabase/migrations/${f}.sql`, import.meta.url), 'utf8'));
   }
   const call = (role, uid, name, args = {}) => db.transaction(async (tx) => {
     if (!/^[a-z_]+$/.test(name) || !Object.keys(args).every((k) => /^[a-z_]+$/.test(k))) throw new Error('Unknown request.');
