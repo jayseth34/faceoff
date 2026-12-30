@@ -1,5 +1,7 @@
 # Faceoff
 
+Live: https://jayseth34.github.io/faceoff/
+
 Many people post a photo or a video. The owner picks the top two. Everyone votes until the timer ends, and only the owner sees votes before then. Voters earn points towards gifts.
 
 - `npm start`: practice version with sample posts, http://localhost:4400

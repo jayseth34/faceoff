@@ -109,14 +109,14 @@
 
   // ---------- account ----------
   function account(up = true) {
-    if (home.me) return show(`<h1>Hi, ${esc(home.me.name)}</h1>${points()}<button class="btn light" data-do="out">Sign out</button><button class="link" data-do="gone">Delete my account and posts</button>`, {
+    if (home.me) return show(`<h1>Hi, ${esc(home.me.name)}</h1>${points()}<button class="btn light" data-do="out">Sign out</button><button class="link" data-do="gone">Delete my account and posts</button><a class="link" href="privacy.html">Privacy</a>`, {
       gift: async () => { await rpc('ask_gift'); toast('Asked! We will check it and email you.'); await load(); who(); account(); },
       out: async () => { keep(null); await load(); go('vote'); },
       gone: async () => { if (!confirm("Delete your account, votes and posts? This can't be undone.")) return; await rpc('delete_me'); keep(null); await load(); toast('Your account is deleted.'); go('vote'); },
     });
     show(`<h1>${up ? 'Join to vote and post' : 'Welcome back'}</h1>${up ? `<p>Earn points every time you vote${home.gift ? `. ${home.gift.points} points gets you: ${esc(home.gift.name)}` : ''}.</p>` : ''}<form>${up ? '<label>Name others will see<input name="nick" minlength="2" maxlength="20" required autocomplete="nickname"></label>' : ''}
       <label>Email<input name="email" type="email" required autocomplete="email"></label><label>Password${up ? ' (8 or more characters)' : ''}<input name="pw" type="password" minlength="8" required autocomplete="${up ? 'new' : 'current'}-password"></label>
-      ${up ? '<label class="check"><input type="checkbox" required><span>I am 18 or older.</span></label>' : ''}<p class="err" role="alert"></p><button class="btn">${up ? 'Join' : 'Sign in'}</button><button type="button" class="link" data-do="swap">${up ? 'I already have an account' : 'I need an account'}</button></form>`, { swap: () => account(!up) });
+      ${up ? '<label class="check"><input type="checkbox" required><span>I am 18 or older and have read the <a href="privacy.html">privacy page</a>.</span></label>' : ''}<p class="err" role="alert"></p><button class="btn">${up ? 'Join' : 'Sign in'}</button><button type="button" class="link" data-do="swap">${up ? 'I already have an account' : 'I need an account'}</button></form>`, { swap: () => account(!up) });
     const f = $('form');
     f.onsubmit = async (e) => {
       e.preventDefault(); const b = $('form .btn'); b.disabled = true;
