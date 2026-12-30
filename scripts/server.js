@@ -7,7 +7,7 @@ import { join, normalize, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const online = process.argv.includes('--online'), port = Number(process.env.PORT ?? (online ? 4401 : 4400));
-const root = fileURLToPath(new URL('../docs/', import.meta.url)), dir = process.env.DATA ?? fileURLToPath(new URL('../.data/', import.meta.url));
+const root = fileURLToPath(new URL('../docs/', import.meta.url)), dir = process.env.DATA ?? fileURLToPath(new URL('../.data/top-two/', import.meta.url));
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 let L;
 if (!online) {

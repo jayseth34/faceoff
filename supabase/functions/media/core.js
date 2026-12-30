@@ -16,14 +16,21 @@ export async function handle(body, { asUser, asServer, store }) {
     }
     case 'queue': {
       const q = await asUser('admin_queue', {});
-      await Promise.all(q.pending.map(async (p) => { p.url = await store.getUrl(p.key).catch(() => null); }));
+      await Promise.all(q.competitions.flatMap((c) => c.posts).map(async (p) => { p.url = await store.getUrl(p.key).catch(() => null); }));
       return q;
     }
-    case 'approve': {
-      const key = await asUser('admin_pending_key', { p_entry: id });
-      if (!key) throw new Error('Already checked.');
-      await store.publish(key);
-      await asUser('review', { p_entry: id, p_ok: true });
+    // The owner's top two go public, then the voting starts.
+    case 'pick': {
+      const [a, b] = (body.picks ?? []).map(Number);
+      const keys = await Promise.all([a, b].map((e) => asUser('admin_pending_key', { p_entry: e || 0 })));
+      if (!keys[0] || !keys[1] || a === b) throw new Error('Pick two posts.');
+      try {
+        await Promise.all(keys.map((k) => store.publish(k)));
+        await asUser('pick_two', { p_competition: Number(body.competition), p_a: a, p_b: b, p_days: Number(body.days) });
+      } catch (e) { // never leave a private post in the public place
+        await Promise.allSettled(keys.map((k) => store.remove('live', k)));
+        throw e;
+      }
       return {};
     }
     // Safe for anyone to call: it only does work that is already due.

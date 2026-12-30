@@ -12,14 +12,12 @@ export async function samples(L) {
   const names = ['Riya', 'Sam', 'Leo', 'Anu', 'Max', 'Tara', 'Kofi', 'Mei', 'Omar', 'Ines', 'Jo', 'Dev'], people = [];
   for (const n of names) people.push(await L.signup(null, null, n));
   const comp = async (title, kind, days) => (await L.db.query("insert into private.competitions (title, kind, closes_at) values ($1, $2, private.midnight($3)) returning id", [title, kind, days])).rows[0].id;
-  for (const [title, make, titles] of [['Best sunset', sunset, ['Over the hills', 'Beach evening', 'Last light', 'Still water', 'Golden hour', 'Quiet sea']], ['Best homemade pizza', pizza, ['Friday special', 'Garden pizza', 'Extra olives', 'Pineapple, sorry']]]) {
-    const c = await comp(title, 'photo', 1);
-    for (const [i, t] of titles.entries()) { const data = make(i), key = `${randomUUID()}.svg`; await L.files.put('live', key, data);
-      await L.db.query("insert into private.entries (competition, user_id, title, mime, key, bytes, status, place) values ($1, $2, $3, 'image/svg+xml', $4, $5, 'live', 'live')", [c, people[i], t, key, data.length]); }
-    await L.db.query('update private.competitions set closes_at = now() where id = $1', [c]);
-  }
-  await L.server('tick');
-  await L.db.query("update private.settings set gift = 'Sample gift: free t-shirt', gift_points = 20, gifts_left = 5"); // low, so it is quick to try
+  const add = async (c, make, titles, who) => { const ids = []; for (const [i, t] of titles.entries()) { const data = make(i), key = `${randomUUID()}.svg`; await L.files.put('pending', key, data);
+    ids.push((await L.db.query("insert into private.entries (competition, user_id, title, mime, key, bytes, status) values ($1, $2, $3, 'image/svg+xml', $4, $5, 'pending') returning id", [c, people[(who + i) % people.length], t, key, data.length])).rows[0].id); } return ids; };
+  await L.db.query("update private.settings set gift = 'Sample gift: free t-shirt', gift_points = 12, gifts_left = 5"); // low, so it is quick to try
+  await add(await comp('Best sunset', 'photo', 1), sunset, ['Over the hills', 'Beach evening', 'Last light', 'Still water', 'Golden hour', 'Quiet sea'], 0); // for you to pick from
+  const c = await comp('Best homemade pizza', 'photo', 1), [a, b] = await add(c, pizza, ['Friday special', 'Garden pizza', 'Extra olives', 'Pineapple, sorry'], 6);
+  await L.db.query('update private.profiles set is_admin = true where id = $1', [people[0]]); await L.media(people[0], { do: 'pick', competition: c, picks: [a, b], days: 1 }); await L.db.query('update private.profiles set is_admin = false');
   for (const p of people) for (const d of (await L.as(p)('home')).duels) if (!d.own && R() < 0.8) await L.as(p)('vote', { p_duel: d.id, p_pick: pick([d.a.id, d.b.id]) });
   await comp('Funniest pet', 'photo', 2); await comp('15-second talent', 'video', 3);
 }
